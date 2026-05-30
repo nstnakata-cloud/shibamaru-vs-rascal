@@ -1,0 +1,1176 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>しばまる VS ラスカル</title>
+  <style>
+    :root {
+      --blue: #44c8ff;
+      --blue-deep: #0b3c75;
+      --pink: #ff78bd;
+      --pink-deep: #7d2a70;
+      --gold: #ffd75e;
+      --ink: #f8fbff;
+      --panel: rgba(6, 22, 52, .78);
+      --panel-strong: rgba(8, 28, 66, .94);
+      --shadow: 0 18px 40px rgba(0, 0, 0, .35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-height: 100%;
+      width: 100%;
+      max-width: 100%;
+      background: #06172f;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      width: 100%;
+      max-width: 100%;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Trebuchet MS", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 17% 82%, rgba(75, 221, 141, .28), transparent 18rem),
+        radial-gradient(circle at 87% 18%, rgba(255, 101, 177, .22), transparent 17rem),
+        radial-gradient(circle at 50% 40%, rgba(71, 190, 255, .18), transparent 22rem),
+        linear-gradient(180deg, #061744 0%, #082a56 42%, #06172f 100%);
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    body::before {
+      background-image:
+        radial-gradient(circle, rgba(255,255,255,.9) 0 1px, transparent 1.5px),
+        radial-gradient(circle, rgba(119,209,255,.9) 0 1px, transparent 1.6px);
+      background-size: 86px 74px, 133px 97px;
+      opacity: .5;
+    }
+
+    body::after {
+      background:
+        linear-gradient(165deg, transparent 0 58%, rgba(5, 20, 28, .8) 58% 100%),
+        radial-gradient(ellipse at 8% 100%, #082315 0 20%, transparent 21%),
+        radial-gradient(ellipse at 92% 100%, #0a2718 0 24%, transparent 25%);
+      opacity: .9;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .game {
+      position: relative;
+      z-index: 1;
+      width: min(1180px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 18px clamp(10px, 2vw, 26px) 22px;
+      display: grid;
+      grid-template-columns: minmax(300px, 1fr) minmax(150px, 190px) minmax(300px, 1fr);
+      gap: clamp(10px, 2vw, 24px);
+      align-items: start;
+    }
+
+    .topbar {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 160px 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .player-card {
+      min-height: 120px;
+      display: grid;
+      grid-template-columns: 98px 1fr;
+      gap: 14px;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 24px;
+      background: linear-gradient(130deg, rgba(6, 52, 103, .94), rgba(8, 33, 75, .72));
+      border: 3px solid rgba(85, 198, 255, .8);
+      box-shadow: var(--shadow), inset 0 0 24px rgba(68, 200, 255, .2);
+    }
+
+    .player-card.enemy {
+      grid-template-columns: 1fr 98px;
+      background: linear-gradient(230deg, rgba(83, 35, 90, .94), rgba(41, 20, 68, .76));
+      border-color: rgba(255, 120, 189, .82);
+      box-shadow: var(--shadow), inset 0 0 24px rgba(255, 120, 189, .18);
+      text-align: right;
+    }
+
+    .avatar {
+      width: 92px;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 28%, #fff 0 9%, #ffc45a 10% 52%, #c46b22 53% 100%);
+      border: 4px solid var(--blue);
+      font-size: 58px;
+      box-shadow: inset 0 -10px 20px rgba(0,0,0,.18), 0 0 20px rgba(68,200,255,.45);
+    }
+
+    .enemy .avatar {
+      background: radial-gradient(circle at 35% 28%, #fff 0 9%, #bcb5a8 10% 55%, #5b5361 56% 100%);
+      border-color: var(--pink);
+      box-shadow: inset 0 -10px 20px rgba(0,0,0,.2), 0 0 20px rgba(255,120,189,.45);
+    }
+
+    .tag {
+      display: inline-block;
+      min-width: 116px;
+      padding: 4px 18px;
+      border-radius: 8px 8px 16px 16px;
+      background: linear-gradient(#197ed5, #095ba6);
+      color: white;
+      font-weight: 900;
+      letter-spacing: .03em;
+      text-align: center;
+      box-shadow: inset 0 1px rgba(255,255,255,.35);
+    }
+
+    .enemy .tag {
+      background: linear-gradient(#be5d94, #8d376e);
+    }
+
+    h1,
+    .name {
+      margin: 6px 0;
+      font-size: clamp(22px, 3vw, 28px);
+      line-height: 1.1;
+      letter-spacing: 0;
+      text-shadow: 0 3px 4px rgba(0,0,0,.35);
+    }
+
+    .stats {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-weight: 900;
+      color: var(--gold);
+      font-size: 24px;
+    }
+
+    .hearts {
+      color: #ff638f;
+      text-shadow: 0 0 9px rgba(255, 99, 143, .8);
+      letter-spacing: .08em;
+    }
+
+    .enemy .hearts {
+      color: #caa9ff;
+      text-shadow: 0 0 9px rgba(202, 169, 255, .8);
+    }
+
+    .timer {
+      width: 158px;
+      aspect-ratio: 1;
+      justify-self: center;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background:
+        conic-gradient(var(--blue) calc(var(--time-progress) * 1%), rgba(48, 86, 133, .45) 0),
+        radial-gradient(circle, #071b3c 0 58%, #0b315e 59% 100%);
+      box-shadow: inset 0 0 0 12px rgba(0,0,0,.25), 0 0 24px rgba(68,200,255,.35);
+    }
+
+    .timer-inner {
+      width: 116px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: #07172d;
+      box-shadow: inset 0 0 18px rgba(68,200,255,.28);
+    }
+
+    .timer span {
+      display: block;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 900;
+      color: #d9f6ff;
+    }
+
+    #timer {
+      font-size: 42px;
+      color: white;
+      line-height: 1;
+    }
+
+    .side {
+      display: grid;
+      gap: 10px;
+    }
+
+    .queue {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 62px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 3px solid rgba(68,200,255,.55);
+      box-shadow: inset 0 0 18px rgba(68,200,255,.12);
+      font-size: 32px;
+    }
+
+    .side.enemy-side .queue {
+      border-color: rgba(255,120,189,.62);
+      box-shadow: inset 0 0 18px rgba(255,120,189,.13);
+    }
+
+    .queue strong {
+      margin-right: 6px;
+      font-size: 25px;
+      color: #fff;
+    }
+
+    .board-wrap {
+      padding: 12px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(13, 67, 123, .94), rgba(4, 28, 67, .9));
+      border: 5px solid var(--blue);
+      box-shadow: 0 0 28px rgba(68,200,255,.55), var(--shadow);
+    }
+
+    .enemy-side .board-wrap {
+      background: linear-gradient(180deg, rgba(84, 35, 84, .92), rgba(28, 21, 64, .92));
+      border-color: var(--pink);
+      box-shadow: 0 0 28px rgba(255,120,189,.55), var(--shadow);
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(34px, 1fr));
+      gap: 6px;
+      aspect-ratio: 7 / 9;
+    }
+
+    .tile {
+      width: 100%;
+      min-width: 0;
+      aspect-ratio: 1;
+      border: 0;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-size: clamp(24px, 4vw, 43px);
+      cursor: pointer;
+      background:
+        radial-gradient(circle at 35% 25%, rgba(255,255,255,.45), transparent 22%),
+        linear-gradient(180deg, var(--tile), color-mix(in srgb, var(--tile), #001333 35%));
+      box-shadow: inset 0 -7px 0 rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.35), 0 3px 4px rgba(0,0,0,.32);
+      transition: transform .16s ease, filter .16s ease, opacity .18s ease, box-shadow .16s ease;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .tile:hover,
+    .tile:focus-visible {
+      outline: 0;
+      transform: translateY(-2px) scale(1.04);
+      filter: brightness(1.13);
+    }
+
+    .tile.selected {
+      box-shadow: inset 0 -7px 0 rgba(0,0,0,.2), 0 0 0 4px #fff, 0 0 18px 7px rgba(255,255,255,.75);
+      transform: scale(1.05);
+    }
+
+    .tile.matched {
+      opacity: .05;
+      transform: scale(.4) rotate(12deg);
+    }
+
+    .tile.drop {
+      animation: pop .24s ease both;
+    }
+
+    @keyframes pop {
+      0% { transform: translateY(-16px) scale(.85); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    .center {
+      align-self: center;
+      display: grid;
+      gap: 14px;
+      justify-items: center;
+      margin-top: 168px;
+    }
+
+    .vs {
+      font-size: clamp(44px, 5vw, 64px);
+      font-weight: 900;
+      color: #fff3a8;
+      text-shadow: 0 0 8px #ff4d91, 0 4px 0 #912743;
+      line-height: 1;
+    }
+
+    .badge {
+      width: 132px;
+      min-height: 92px;
+      display: grid;
+      place-items: center;
+      gap: 2px;
+      padding: 12px 10px;
+      border-radius: 28px;
+      text-align: center;
+      background: var(--panel);
+      border: 2px solid rgba(85, 198, 255, .25);
+      box-shadow: inset 0 0 16px rgba(68,200,255,.14), 0 9px 18px rgba(0,0,0,.24);
+      font-weight: 900;
+      color: #77e3ff;
+    }
+
+    .badge b {
+      color: #fff;
+      font-size: 34px;
+    }
+
+    .badge .hot {
+      color: #ff99c9;
+    }
+
+    .skills {
+      grid-column: 1 / -1;
+      width: min(560px, 100%);
+      justify-self: center;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      padding: 16px;
+      border-radius: 30px;
+      background: linear-gradient(180deg, rgba(10, 48, 92, .94), rgba(7, 29, 66, .98));
+      border: 3px solid rgba(77, 181, 255, .55);
+      box-shadow: var(--shadow), inset 0 0 24px rgba(68,200,255,.18);
+    }
+
+    .skill {
+      min-width: 0;
+      border: 0;
+      border-radius: 18px;
+      padding: 9px 6px 10px;
+      color: white;
+      background: rgba(1, 13, 34, .5);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      gap: 5px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+
+    .skill:disabled {
+      cursor: not-allowed;
+      opacity: .42;
+      filter: grayscale(.45);
+    }
+
+    .skill.active {
+      box-shadow: 0 0 0 3px #fff, 0 0 20px var(--pink), inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+
+    .skill-icon {
+      width: min(82px, 17vw);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      font-size: 38px;
+      background: linear-gradient(160deg, var(--a), var(--b));
+      box-shadow: inset 0 2px rgba(255,255,255,.35), inset 0 -8px rgba(0,0,0,.2), 0 0 17px color-mix(in srgb, var(--a), white 15%);
+    }
+
+    .skill-name {
+      font-size: clamp(13px, 2.4vw, 17px);
+      font-weight: 900;
+      line-height: 1.2;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .cost {
+      color: #d5f2ff;
+      font-weight: 900;
+    }
+
+    .announcer {
+      grid-column: 1 / -1;
+      min-height: 44px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 900;
+      text-align: center;
+      text-shadow: 0 2px 8px rgba(0,0,0,.55);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      max-width: 100vw;
+      z-index: 20;
+      display: none;
+      place-items: center;
+      padding: 24px;
+      background: rgba(0, 9, 26, .72);
+      backdrop-filter: blur(5px);
+    }
+
+    .overlay.show {
+      display: grid;
+    }
+
+    .dialog {
+      width: min(420px, calc(100vw - 32px));
+      padding: 26px;
+      text-align: center;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(8, 42, 87, .98), rgba(9, 20, 48, .98));
+      border: 3px solid var(--blue);
+      box-shadow: 0 24px 70px rgba(0,0,0,.45);
+    }
+
+    .dialog h2 {
+      margin: 0 0 8px;
+      font-size: 34px;
+      letter-spacing: 0;
+    }
+
+    .dialog p {
+      margin: 0 0 18px;
+      font-weight: 800;
+      color: #d8eaff;
+    }
+
+    .dialog button,
+    .round-btn {
+      min-height: 44px;
+      padding: 9px 18px;
+      border: 0;
+      border-radius: 999px;
+      color: #082044;
+      background: linear-gradient(#fff8c8, #ffd65c);
+      box-shadow: inset 0 1px rgba(255,255,255,.7), 0 6px 12px rgba(0,0,0,.26);
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .round-btn.secondary {
+      color: #dff5ff;
+      background: rgba(14, 39, 78, .92);
+      border: 1px solid rgba(255,255,255,.2);
+    }
+
+    @media (max-width: 900px) {
+      .game {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .topbar {
+        grid-template-columns: 1fr;
+      }
+
+      .player-card,
+      .player-card.enemy {
+        grid-template-columns: 80px 1fr;
+        text-align: left;
+      }
+
+      .player-card.enemy .avatar {
+        order: -1;
+      }
+
+      .avatar {
+        width: 76px;
+        font-size: 48px;
+      }
+
+      .timer {
+        order: -1;
+        width: 128px;
+      }
+
+      .timer-inner {
+        width: 94px;
+      }
+
+      #timer {
+        font-size: 34px;
+      }
+
+      .center {
+        display: none;
+      }
+
+      .side.enemy-side {
+        display: none;
+      }
+
+      .skills {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        border-radius: 22px 22px 0 0;
+      }
+
+      .dialog {
+        width: min(260px, calc(100vw - 28px));
+        padding: 22px 14px;
+      }
+    }
+
+    @media (max-width: 440px) {
+      .game {
+        padding-inline: 8px;
+      }
+
+      .board-wrap {
+        padding: 8px;
+      }
+
+      .board {
+        gap: 4px;
+      }
+
+      .tile {
+        border-radius: 8px;
+      }
+
+      .queue {
+        font-size: 26px;
+      }
+
+      .stats {
+        font-size: 20px;
+      }
+
+      .dialog {
+        padding: 22px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game" aria-label="しばまる対ラスカルのマッチ3ゲーム">
+    <section class="topbar" aria-label="ゲーム状況">
+      <article class="player-card" aria-label="プレイヤー情報">
+        <div class="avatar" aria-hidden="true">🐶</div>
+        <div>
+          <div class="tag">YOU</div>
+          <div class="name">しばまる</div>
+          <div class="stats"><span id="playerHearts" class="hearts">♥♥♥</span><span>🏆 <span id="playerScore">0</span></span></div>
+        </div>
+      </article>
+
+      <div class="timer" id="timerRing" style="--time-progress: 100">
+        <div class="timer-inner">
+          <span>TIME</span>
+          <strong id="timer">1:00</strong>
+        </div>
+      </div>
+
+      <article class="player-card enemy" aria-label="敵情報">
+        <div>
+          <div class="tag">ENEMY</div>
+          <div class="name">ラスカル</div>
+          <div class="stats"><span>🏆 <span id="enemyScore">0</span></span><span id="enemyHearts" class="hearts">♥♥♥</span></div>
+        </div>
+        <div class="avatar" aria-hidden="true">🦝</div>
+      </article>
+    </section>
+
+    <section class="side player-side" aria-label="プレイヤー盤面">
+      <div class="queue"><strong>NEXT</strong><span id="playerNext"></span></div>
+      <div class="board-wrap">
+        <div class="board" id="playerBoard" role="grid" aria-label="プレイヤーのパズル盤面"></div>
+      </div>
+      <div class="controls">
+        <button id="autoBtn" class="round-btn secondary" type="button">AUTO OFF</button>
+        <button id="pauseBtn" class="round-btn secondary" type="button">PAUSE</button>
+      </div>
+    </section>
+
+    <aside class="center" aria-label="ステージ情報">
+      <div class="vs">VS</div>
+      <div class="badge">STAGE <b>5</b></div>
+      <div class="badge">LEVEL <b class="hot">HARD</b></div>
+      <div class="badge">SCORE <b id="totalScore">0</b></div>
+      <div class="badge">CHAIN <b class="hot">x <span id="chain">1</span></b></div>
+    </aside>
+
+    <section class="side enemy-side" aria-label="敵盤面">
+      <div class="queue"><strong>NEXT</strong><span id="enemyNext"></span></div>
+      <div class="board-wrap">
+        <div class="board" id="enemyBoard" role="grid" aria-label="敵のパズル盤面"></div>
+      </div>
+    </section>
+
+    <div class="announcer" id="message" aria-live="polite">隣り合うピースを入れ替えて、3つ以上そろえよう！</div>
+
+    <section class="skills" aria-label="スキル">
+      <button class="skill" data-skill="shuffle" type="button" style="--a:#78d7ff;--b:#2669dc">
+        <span class="skill-icon">♣</span>
+        <span class="skill-name">シャッフル</span>
+        <span class="cost">💎 3</span>
+      </button>
+      <button class="skill" data-skill="column" type="button" style="--a:#ff85a8;--b:#db336f">
+        <span class="skill-icon">🐾</span>
+        <span class="skill-name">縦1列消去</span>
+        <span class="cost">💎 3</span>
+      </button>
+      <button class="skill" data-skill="time" type="button" style="--a:#8eec64;--b:#26933a">
+        <span class="skill-icon">🍃</span>
+        <span class="skill-name">時間+5秒</span>
+        <span class="cost">💎 3</span>
+      </button>
+    </section>
+  </main>
+
+  <div class="overlay show" id="overlay">
+    <div class="dialog">
+      <h2 id="resultTitle">READY?</h2>
+      <p id="resultText">しばまるを操作してラスカルより高得点を狙おう。</p>
+      <button id="startBtn" type="button">START</button>
+    </div>
+  </div>
+
+  <script>
+    const ROWS = 9;
+    const COLS = 7;
+    const START_TIME = 60;
+    const TILE_TYPES = [
+      { id: "cat", icon: "🐱", color: "#4b9fff" },
+      { id: "rabbit", icon: "🐰", color: "#ff74a8" },
+      { id: "giraffe", icon: "🦒", color: "#ffc32b" },
+      { id: "frog", icon: "🐸", color: "#62d333" },
+      { id: "fox", icon: "🦊", color: "#ff8a22" },
+      { id: "bear", icon: "🐻", color: "#a96a34" },
+      { id: "panda", icon: "🐼", color: "#ded7cd" }
+    ];
+
+    const state = {
+      running: false,
+      paused: false,
+      auto: false,
+      busy: false,
+      time: START_TIME,
+      gems: 3,
+      activeSkill: null,
+      player: createSide("player", document.getElementById("playerBoard")),
+      enemy: createSide("enemy", document.getElementById("enemyBoard"))
+    };
+
+    const els = {
+      timer: document.getElementById("timer"),
+      timerRing: document.getElementById("timerRing"),
+      playerScore: document.getElementById("playerScore"),
+      enemyScore: document.getElementById("enemyScore"),
+      totalScore: document.getElementById("totalScore"),
+      playerHearts: document.getElementById("playerHearts"),
+      enemyHearts: document.getElementById("enemyHearts"),
+      playerNext: document.getElementById("playerNext"),
+      enemyNext: document.getElementById("enemyNext"),
+      chain: document.getElementById("chain"),
+      message: document.getElementById("message"),
+      overlay: document.getElementById("overlay"),
+      resultTitle: document.getElementById("resultTitle"),
+      resultText: document.getElementById("resultText"),
+      startBtn: document.getElementById("startBtn"),
+      pauseBtn: document.getElementById("pauseBtn"),
+      autoBtn: document.getElementById("autoBtn"),
+      skills: [...document.querySelectorAll(".skill")]
+    };
+
+    let tickTimer = null;
+    let enemyTimer = null;
+    let autoTimer = null;
+    let dragStart = null;
+
+    function createSide(name, element) {
+      return {
+        name,
+        element,
+        board: [],
+        score: 0,
+        hearts: 3,
+        chain: 1,
+        next: []
+      };
+    }
+
+    function randType() {
+      return TILE_TYPES[Math.floor(Math.random() * TILE_TYPES.length)];
+    }
+
+    function fillNext(side) {
+      while (side.next.length < 5) side.next.push(randType().id);
+    }
+
+    function pullNext(side) {
+      fillNext(side);
+      const id = side.next.shift();
+      side.next.push(randType().id);
+      return id;
+    }
+
+    function freshBoard(side) {
+      fillNext(side);
+      side.board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          let id;
+          do {
+            id = pullNext(side);
+          } while ((c > 1 && side.board[r][c - 1] === id && side.board[r][c - 2] === id) ||
+                   (r > 1 && side.board[r - 1][c] === id && side.board[r - 2][c] === id));
+          side.board[r][c] = id;
+        }
+      }
+    }
+
+    function tileInfo(id) {
+      return TILE_TYPES.find(t => t.id === id);
+    }
+
+    function renderSide(side) {
+      side.element.innerHTML = "";
+      side.board.forEach((row, r) => {
+        row.forEach((id, c) => {
+          const tile = tileInfo(id);
+          const button = document.createElement("button");
+          button.className = "tile";
+          button.type = "button";
+          button.dataset.row = r;
+          button.dataset.col = c;
+          button.dataset.side = side.name;
+          button.style.setProperty("--tile", tile.color);
+          button.textContent = tile.icon;
+          button.setAttribute("role", "gridcell");
+          button.setAttribute("aria-label", `${r + 1}行 ${c + 1}列 ${tile.id}`);
+          if (side.name === "player") {
+            button.addEventListener("click", onTileClick);
+            button.addEventListener("pointerdown", onPointerDown);
+            button.addEventListener("pointerup", onPointerUp);
+          }
+          side.element.appendChild(button);
+        });
+      });
+    }
+
+    function renderAll() {
+      renderSide(state.player);
+      renderSide(state.enemy);
+      updateHud();
+    }
+
+    function updateHud() {
+      els.timer.textContent = `0:${String(state.time).padStart(2, "0")}`;
+      els.timerRing.style.setProperty("--time-progress", Math.max(0, state.time / START_TIME * 100));
+      els.playerScore.textContent = state.player.score.toLocaleString();
+      els.enemyScore.textContent = state.enemy.score.toLocaleString();
+      els.totalScore.textContent = state.player.score.toLocaleString();
+      els.playerHearts.textContent = "♥".repeat(state.player.hearts) || "×";
+      els.enemyHearts.textContent = "♥".repeat(state.enemy.hearts) || "×";
+      els.chain.textContent = state.player.chain;
+      els.playerNext.textContent = state.player.next.map(id => tileInfo(id).icon).join(" ");
+      els.enemyNext.textContent = state.enemy.next.map(id => tileInfo(id).icon).join(" ");
+      els.autoBtn.textContent = state.auto ? "AUTO ON" : "AUTO OFF";
+      els.pauseBtn.textContent = state.paused ? "RESUME" : "PAUSE";
+      els.skills.forEach(btn => {
+        btn.disabled = state.gems < 3 || state.busy || !state.running || state.paused;
+        btn.classList.toggle("active", state.activeSkill === btn.dataset.skill);
+      });
+    }
+
+    function coordsFromTile(target) {
+      const tile = target.closest(".tile");
+      if (!tile || tile.dataset.side !== "player") return null;
+      return { r: Number(tile.dataset.row), c: Number(tile.dataset.col), tile };
+    }
+
+    function onPointerDown(event) {
+      dragStart = coordsFromTile(event.target);
+    }
+
+    function onPointerUp(event) {
+      if (!dragStart || state.busy || !state.running || state.paused) return;
+      const end = coordsFromTile(event.target);
+      if (!end) return;
+      const dr = end.r - dragStart.r;
+      const dc = end.c - dragStart.c;
+      if (Math.abs(dr) + Math.abs(dc) === 1) {
+        attemptSwap(state.player, dragStart, end, true);
+        clearSelection();
+      }
+      dragStart = null;
+    }
+
+    function onTileClick(event) {
+      if (state.busy || !state.running || state.paused) return;
+      const pos = coordsFromTile(event.target);
+      if (!pos) return;
+
+      if (state.activeSkill === "column") {
+        useColumnSkill(pos.c);
+        return;
+      }
+
+      const selected = document.querySelector(".tile.selected");
+      if (!selected) {
+        pos.tile.classList.add("selected");
+        return;
+      }
+
+      const prev = coordsFromTile(selected);
+      if (prev.r === pos.r && prev.c === pos.c) {
+        clearSelection();
+        return;
+      }
+
+      if (Math.abs(prev.r - pos.r) + Math.abs(prev.c - pos.c) === 1) {
+        attemptSwap(state.player, prev, pos, true);
+      } else {
+        clearSelection();
+        pos.tile.classList.add("selected");
+      }
+    }
+
+    function clearSelection() {
+      document.querySelectorAll(".tile.selected").forEach(tile => tile.classList.remove("selected"));
+    }
+
+    async function attemptSwap(side, a, b, mustMatch) {
+      if (state.busy || state.paused) return false;
+      state.busy = true;
+      swap(side.board, a, b);
+      renderSide(side);
+      await sleep(100);
+      const matches = findMatches(side.board);
+      if (mustMatch && matches.size === 0) {
+        swap(side.board, a, b);
+        renderSide(side);
+        say("そこはそろわないみたい。別の手を試そう！");
+        state.busy = false;
+        updateHud();
+        return false;
+      }
+      await resolveBoard(side);
+      state.busy = false;
+      updateHud();
+      return true;
+    }
+
+    function swap(board, a, b) {
+      const temp = board[a.r][a.c];
+      board[a.r][a.c] = board[b.r][b.c];
+      board[b.r][b.c] = temp;
+    }
+
+    function findMatches(board) {
+      const matched = new Set();
+      for (let r = 0; r < ROWS; r++) {
+        let run = 1;
+        for (let c = 1; c <= COLS; c++) {
+          if (c < COLS && board[r][c] && board[r][c] === board[r][c - 1]) {
+            run++;
+          } else {
+            if (run >= 3) {
+              for (let x = c - run; x < c; x++) matched.add(`${r},${x}`);
+            }
+            run = 1;
+          }
+        }
+      }
+      for (let c = 0; c < COLS; c++) {
+        let run = 1;
+        for (let r = 1; r <= ROWS; r++) {
+          if (r < ROWS && board[r][c] && board[r][c] === board[r - 1][c]) {
+            run++;
+          } else {
+            if (run >= 3) {
+              for (let y = r - run; y < r; y++) matched.add(`${y},${c}`);
+            }
+            run = 1;
+          }
+        }
+      }
+      return matched;
+    }
+
+    async function resolveBoard(side) {
+      let chain = 0;
+      let totalCleared = 0;
+      let matches = findMatches(side.board);
+      while (matches.size && state.running) {
+        chain++;
+        totalCleared += matches.size;
+        markMatched(side, matches);
+        await sleep(180);
+        matches.forEach(key => {
+          const [r, c] = key.split(",").map(Number);
+          side.board[r][c] = null;
+        });
+        collapse(side);
+        renderSide(side);
+        await sleep(120);
+        matches = findMatches(side.board);
+      }
+      if (totalCleared > 0) {
+        const gained = totalCleared * 70 * chain;
+        side.score += gained;
+        side.chain = chain;
+        if (side.name === "player") {
+          state.gems = Math.min(9, state.gems + Math.floor(totalCleared / 5));
+          damage(state.enemy, Math.floor(totalCleared / 5));
+          say(chain > 1 ? `いい連鎖！ ${chain} CHAIN、${gained}点！` : `${totalCleared}個消した！ ${gained}点！`);
+        } else {
+          damage(state.player, Math.floor(totalCleared / 6));
+        }
+      } else {
+        side.chain = 1;
+      }
+      checkFinish();
+    }
+
+    function markMatched(side, matches) {
+      matches.forEach(key => {
+        const [r, c] = key.split(",").map(Number);
+        const tile = side.element.querySelector(`[data-row="${r}"][data-col="${c}"]`);
+        if (tile) tile.classList.add("matched");
+      });
+    }
+
+    function collapse(side) {
+      for (let c = 0; c < COLS; c++) {
+        const kept = [];
+        for (let r = ROWS - 1; r >= 0; r--) {
+          if (side.board[r][c]) kept.push(side.board[r][c]);
+        }
+        for (let r = ROWS - 1; r >= 0; r--) {
+          side.board[r][c] = kept.shift() || pullNext(side);
+        }
+      }
+    }
+
+    function damage(target, amount) {
+      if (amount <= 0) return;
+      target.hearts = Math.max(0, target.hearts - amount);
+    }
+
+    function say(text) {
+      els.message.textContent = text;
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function validMoves(side) {
+      const moves = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const pairs = [{ r, c: c + 1 }, { r: r + 1, c }];
+          pairs.forEach(b => {
+            if (b.r >= ROWS || b.c >= COLS) return;
+            const a = { r, c };
+            swap(side.board, a, b);
+            const score = findMatches(side.board).size;
+            swap(side.board, a, b);
+            if (score > 0) moves.push({ a, b, score });
+          });
+        }
+      }
+      return moves.sort((x, y) => y.score - x.score);
+    }
+
+    function ensureMoves(side) {
+      if (validMoves(side).length === 0) shuffleBoard(side, false);
+    }
+
+    function shuffleBoard(side, cost = true) {
+      if (cost) {
+        if (!spendGem()) return;
+        state.activeSkill = null;
+      }
+      const flat = side.board.flat().sort(() => Math.random() - .5);
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) side.board[r][c] = flat.pop();
+      }
+      if (findMatches(side.board).size || validMoves(side).length === 0) freshBoard(side);
+      renderSide(side);
+      say(cost ? "盤面をシャッフル！" : "手詰まりなので盤面を整えたよ。");
+      updateHud();
+    }
+
+    function spendGem() {
+      if (state.gems < 3 || state.busy || !state.running || state.paused) return false;
+      state.gems -= 3;
+      return true;
+    }
+
+    async function useColumnSkill(col) {
+      if (!spendGem()) return;
+      state.busy = true;
+      state.activeSkill = null;
+      for (let r = 0; r < ROWS; r++) state.player.board[r][col] = null;
+      collapse(state.player);
+      renderSide(state.player);
+      await resolveBoard(state.player);
+      state.busy = false;
+      say("縦1列を消した！");
+      updateHud();
+    }
+
+    function useTimeSkill() {
+      if (!spendGem()) return;
+      state.time = Math.min(99, state.time + 5);
+      state.activeSkill = null;
+      say("時間を5秒追加！");
+      updateHud();
+    }
+
+    function enemyMove() {
+      if (!state.running || state.paused || state.busy) return;
+      const moves = validMoves(state.enemy);
+      if (!moves.length) {
+        shuffleBoard(state.enemy, false);
+        return;
+      }
+      const pick = moves[Math.floor(Math.random() * Math.min(4, moves.length))];
+      attemptSwap(state.enemy, pick.a, pick.b, false);
+    }
+
+    function autoMove() {
+      if (!state.auto || !state.running || state.paused || state.busy) return;
+      const moves = validMoves(state.player);
+      if (!moves.length) {
+        shuffleBoard(state.player, false);
+        return;
+      }
+      const pick = moves[0];
+      attemptSwap(state.player, pick.a, pick.b, false);
+    }
+
+    function startGame() {
+      state.running = true;
+      state.paused = false;
+      state.busy = false;
+      state.time = START_TIME;
+      state.gems = 3;
+      state.activeSkill = null;
+      state.player = Object.assign(state.player, { score: 0, hearts: 3, chain: 1, next: [] });
+      state.enemy = Object.assign(state.enemy, { score: 0, hearts: 3, chain: 1, next: [] });
+      freshBoard(state.player);
+      freshBoard(state.enemy);
+      renderAll();
+      els.overlay.classList.remove("show");
+      say("スタート！3つ以上そろえて攻撃しよう。");
+      clearInterval(tickTimer);
+      clearInterval(enemyTimer);
+      clearInterval(autoTimer);
+      tickTimer = setInterval(gameTick, 1000);
+      enemyTimer = setInterval(enemyMove, 1800);
+      autoTimer = setInterval(autoMove, 900);
+    }
+
+    function gameTick() {
+      if (!state.running || state.paused) return;
+      state.time--;
+      updateHud();
+      checkFinish();
+    }
+
+    function checkFinish() {
+      if (!state.running) return;
+      if (state.time <= 0 || state.player.hearts <= 0 || state.enemy.hearts <= 0) {
+        finishGame();
+      }
+    }
+
+    function finishGame() {
+      state.running = false;
+      clearInterval(tickTimer);
+      clearInterval(enemyTimer);
+      clearInterval(autoTimer);
+      const won = state.enemy.hearts <= 0 || (state.player.hearts > 0 && state.player.score >= state.enemy.score);
+      els.resultTitle.textContent = won ? "WIN!" : "LOSE";
+      els.resultText.textContent = `しばまる ${state.player.score.toLocaleString()}点 / ラスカル ${state.enemy.score.toLocaleString()}点`;
+      els.startBtn.textContent = "もう一度";
+      els.overlay.classList.add("show");
+      updateHud();
+    }
+
+    els.startBtn.addEventListener("click", startGame);
+
+    els.pauseBtn.addEventListener("click", () => {
+      if (!state.running) return;
+      state.paused = !state.paused;
+      say(state.paused ? "一時停止中" : "再開！");
+      updateHud();
+    });
+
+    els.autoBtn.addEventListener("click", () => {
+      state.auto = !state.auto;
+      say(state.auto ? "AUTOをオンにしたよ。" : "AUTOをオフにしたよ。");
+      updateHud();
+    });
+
+    els.skills.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const skill = btn.dataset.skill;
+        if (skill === "shuffle") {
+          shuffleBoard(state.player, true);
+        } else if (skill === "time") {
+          useTimeSkill();
+        } else {
+          state.activeSkill = state.activeSkill === skill ? null : skill;
+          say(state.activeSkill ? "消したい列のピースを選んでね。" : "スキル選択を解除したよ。");
+          updateHud();
+        }
+      });
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key.toLowerCase() === "p") els.pauseBtn.click();
+      if (event.key.toLowerCase() === "a") els.autoBtn.click();
+    });
+
+    freshBoard(state.player);
+    freshBoard(state.enemy);
+    ensureMoves(state.player);
+    ensureMoves(state.enemy);
+    renderAll();
+  </script>
+</body>
+</html>
